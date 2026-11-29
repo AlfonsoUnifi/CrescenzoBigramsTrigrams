@@ -42,9 +42,31 @@ int main()
             if (i+1<clean.length())
                 bigrams_char[clean.substr(i,2)]++;
             if (i+2<clean.length())
-            trigrams_char[clean.substr(i,3)]++;
+                trigrams_char[clean.substr(i,3)]++;
         }
-        istringstream iss(clean);
+        string prev1,prev2;
+        string word;
+        int wordCount=0;
+        for (int i=0;i<clean.length();++i)
+        {
+            if (clean[i]==' '||clean[i]==clean.length()){
+                if (!word.empty()){
+                    wordCount++;
+                    unigrams_word[word]++;
+                    if (wordCount>=2)
+                        bigrams_word[prev1+' '+word]++;
+                    if (wordCount>=3)
+                        trigrams_word[prev2+' '+prev1+' '+word]++;
+                    prev2=prev1;
+                    prev1=word;
+                    word.clear();
+                }
+            }else{
+                word+=clean[i];
+            }
+        }
+        //Approccio alternativo per l'estrazione di unigram, bigram e trigram
+        /*istringstream iss(clean);
         vector<string> words;
         string w;
         while (iss >> w)
@@ -58,26 +80,23 @@ int main()
                 bigrams_word[words[i]+" "+words[i+1]]++;
             if (i+2<words.size())
                 trigrams_word[words[i]+" "+words[i+1]+" "+words[i+2]]++;
-        }
-        if (++count == 2)
+        }*/
+
+        if (++count == 1)
             break;
     }
     for (const auto& pair : unigrams_char)
-        cout<<"unigram: "<<pair.first<<" count: "<<pair.second<<endl;
+        cout<<"unigram char:"<<pair.first<<" count: "<<pair.second<<endl;
     for (const auto& pair : bigrams_char)
-        cout<<"biagram: "<<pair.first<<" count: "<<pair.second<<endl;
+        cout<<"biagram chars:"<<pair.first<<" count: "<<pair.second<<endl;
     for (const auto& pair : trigrams_char)
-        cout<<"trigram: "<<pair.first<<" count: "<<pair.second<<endl;
+        cout<<"trigram chars:"<<pair.first<<" count: "<<pair.second<<endl;
     for (const auto& pair : unigrams_word)
-    {
-        cout<<"word: "<<pair.first<<endl<<" count: "<<pair.second<<endl;
-    }
-    for (const auto& pair : bigrams_word){
-        cout<<"biagram:"<<pair.first<<endl<<" count: "<<pair.second<<endl;
-    }
-    for (const auto& pair : trigrams_word){
-        cout<<"biagram:"<<pair.first<<endl<<" count: "<<pair.second<<endl;
-    }
+        cout<<"unigram word:"<<pair.first<<endl<<" count: "<<pair.second<<endl;
+    for (const auto& pair : bigrams_word)
+        cout<<"biagram words:"<<pair.first<<endl<<" count: "<<pair.second<<endl;
+    for (const auto& pair : trigrams_word)
+        cout<<"trigram words:"<<pair.first<<endl<<" count: "<<pair.second<<endl;
     MyFileBuf.close();
     return 0;
 }
