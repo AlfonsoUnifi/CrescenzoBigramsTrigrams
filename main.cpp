@@ -18,14 +18,20 @@ int main()
     unordered_map<string,int> unigrams_word;
     unordered_map<string,int> bigrams_word;
     unordered_map<string,int> trigrams_word;
+    string bigram_string;
+    string trigrams_string;
+    string prev1,prev2;
+    string word;
     ///Processo di normalizzazione del testo
+    string clean;
+    string sentence;
     while (std::getline(MyFileBuf, line))
     {
-        string clean;
+        clean.clear();
         size_t tab_pos = line.find('\t'); ///Trovo il simbolo di tabulazione per eliminarlo
         if (tab_pos != string::npos)
         {
-            string sentence = line.substr(tab_pos + 1);
+            sentence = line.substr(tab_pos + 1);
             for (int i=0;i<sentence.length();i++)
                 if ((sentence[i]>='A' && sentence[i]<='Z')||(sentence[i]>='a' && sentence[i]<='z'))
                     clean += static_cast<char>(tolower(sentence[i])); ///Rendo le maiuscole minuscole
@@ -45,8 +51,6 @@ int main()
             if (i+2<clean.length())
                 trigrams_char[clean.substr(i,3)]++;
         }
-        string prev1,prev2;
-        string word;
         int wordCount=0;
         ///Ciclo che conta gli unigrams, i bigrams e i trigrams di parole
         for (int i=0;i<=clean.length();++i)
@@ -56,9 +60,21 @@ int main()
                     wordCount++;
                     unigrams_word[word]++;
                     if (wordCount>=2)
-                        bigrams_word[prev1+" "+word]++;
+                    {
+                        bigram_string=prev1;
+                        bigram_string+=' ';
+                        bigram_string+=word;
+                        bigrams_word[bigram_string]++;
+                    }
                     if (wordCount>=3)
-                        trigrams_word[prev2+" "+prev1+" "+word]++;
+                    {
+                        trigrams_string=prev2;
+                        trigrams_string+=' ';
+                        trigrams_string+=prev1;
+                        trigrams_string+=' ';
+                        trigrams_string+=word;
+                        trigrams_word[trigrams_string]++;
+                    }
                     prev2=prev1;
                     prev1=word;
                     word.clear();
@@ -100,48 +116,85 @@ int main()
         cout<<"biagram words:"<<pair.first<<endl<<" count: "<<pair.second<<endl;
     for (const auto& pair : trigrams_word)
         cout<<"trigram words:"<<pair.first<<endl<<" count: "<<pair.second<<endl;
-    unordered_map<string,double>cond_prob_bigram;
-    unordered_map<string,double>cond_prob_trigram;
-    ///Qui calcolo le probabilità condizionate di una parola dato un bigram
+    unordered_map<string,double>cond_prob_bigram_char;
+    unordered_map<string,double>cond_prob_trigram_char;
+    unordered_map<string,double>cond_prob_bigram_word;
+    unordered_map<string,double>cond_prob_trigram_word;
+    string temp;
+    size_t pos;
+    ///Qui calcolo le probabilità condizionate di un carattere dato un bigram di caratteri
+    for (const auto& bigrams : bigrams_char)
+    {
+        temp=bigrams.first.substr(0,1);
+        auto it=unigrams_char.find(temp);
+        if (it!=unigrams_char.end()&&it->second>0)
+            cond_prob_bigram_char[bigrams.first]=static_cast<double>(bigrams.second)/it->second;
+    }
+    ///Qui calcolo le probabilità condizionate di un carattere dato un trigram di caratteri
+    for (const auto& trigrams : trigrams_char)
+    {
+        temp=trigrams.first.substr(0,2);
+        auto it=bigrams_char.find(temp);
+        if (it!=bigrams_char.end()&&it->second>0)
+            cond_prob_trigram_char[trigrams.first]=static_cast<double>(trigrams.second)/it->second;
+    }
+    ///Qui calcolo le probabilità condizionate di una parola dato un bigram di parole
     for (const auto& bigrams : bigrams_word)
     {
-        string temp;
-        size_t pos=bigrams.first.find(' ');
+        pos=bigrams.first.find(' ');
         if (pos!=string::npos)
         {
             temp=bigrams.first.substr(0,pos);
             auto it=unigrams_word.find(temp);
             if (it!=unigrams_word.end()&&it->second>0)
-                cond_prob_bigram[bigrams.first]=static_cast<double>(bigrams.second)/it->second;
+                cond_prob_bigram_word[bigrams.first]=static_cast<double>(bigrams.second)/it->second;
         }
     }
-    ///Calcolo le probabiltà condizionate di una parola dato un trigram
+    ///Calcolo le probabiltà condizionate di una parola dato un trigram di parole
     for (const auto& trigrams : trigrams_word)
     {
-        string temp;
-        size_t pos=trigrams.first.rfind(' ');
+        pos=trigrams.first.rfind(' ');
         if (pos!=string::npos)
         {
             temp=trigrams.first.substr(0,pos);
             auto it=bigrams_word.find(temp);
             if (it!=bigrams_word.end()&&it->second>0)
-                cond_prob_trigram[trigrams.first]=static_cast<double>(trigrams.second)/it->second;
+                cond_prob_trigram_word[trigrams.first]=static_cast<double>(trigrams.second)/it->second;
         }
     }
-    ///Stampo le prob condizionate di una parola dato un bigram
-    for (const auto& probs : cond_prob_bigram)
+    string w1,w2,w3,c1,c2,c3,prefix;
+    ///Stampo le prob condizionate di un carattere dato un bigram di caratteri
+    cout<<"===Probabilità condizionate di un carattere dato un biagram di caratteri==="<<endl;
+    for (const auto& probs : cond_prob_bigram_char)
     {
-        size_t pos=probs.first.find(' ');
-        string w1=probs.first.substr(0,pos);
-        string w2=probs.first.substr(pos+1);
+        c1=probs.first.substr(0,1);
+        c2=probs.first.substr(1,1);
+        cout<<"p("<<c2<<"|"<<c1<<")="<<probs.second<<endl;
+    }
+    ///Stampo le prob condizionate di un carattere dato un trigram di caratteri
+    cout<<"===Probabilità condizionate di un carattere dato un trigram di caratteri==="<<endl;
+    for (const auto& probs : cond_prob_trigram_char)
+    {
+        prefix=probs.first.substr(0,2);
+        c3=probs.first.substr(2,1);
+        cout<<"p("<<c3<<"|"<<prefix<<")="<<probs.second<<endl;
+    }
+    ///Stampo le prob condizionate di una parola dato un bigram di parole
+    cout<<"===Probabilità condizionate di una parola dato un bigram di parole==="<<endl;
+    for (const auto& probs : cond_prob_bigram_word)
+    {
+        pos=probs.first.find(' ');
+        w1=probs.first.substr(0,pos);
+        w2=probs.first.substr(pos+1);
         cout<<"p("<<w2<<"|"<<w1<<")="<<probs.second<<endl;
     }
-    ///Stampo le prob condizionate di una parola dato un trigram
-    for (const auto& probs : cond_prob_trigram)
+    ///Stampo le prob condizionate di una parola dato un trigram di parole
+    cout<<"===Probabilità condizionate di una parola dato un trigram di parole==="<<endl;
+    for (const auto& probs : cond_prob_trigram_word)
     {
-        size_t pos=probs.first.rfind(' ');
-        string prefix=probs.first.substr(0,pos);
-        string w3=probs.first.substr(pos+1);
+        pos=probs.first.rfind(' ');
+        prefix=probs.first.substr(0,pos);
+        w3=probs.first.substr(pos+1);
         cout<<"p("<<w3<<"|"<<prefix<<")="<<probs.second<<endl;
     }
     MyFileBuf.close();
