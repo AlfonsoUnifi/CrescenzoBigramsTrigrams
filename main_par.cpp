@@ -25,13 +25,14 @@ int main()
     }
     vector<string>cleaned_lines(lines.size());
     auto start = std::chrono::steady_clock::now();
-    cout << "Thread disponibili: " << omp_get_max_threads() << '\n';
+    int p=12;
+    omp_set_num_threads(p);
 #pragma omp parallel
     {
         string clean;
         string sentence;
         size_t tab_pos;
-#pragma omp for
+#pragma omp for schedule(guided,128)
         for (size_t i=0;i<cleaned_lines.size();++i){
             clean.clear();
             tab_pos = lines[i].find('\t'); ///Trovo il simbolo di tabulazione per eliminarlo
@@ -60,7 +61,7 @@ int main()
         unordered_map<string,int> local_unigrams_char;
         unordered_map<string,int> local_bigrams_char;
         unordered_map<string,int> local_trigrams_char;
-#pragma omp for schedule(dynamic)
+#pragma omp for schedule(guided,128) 
         for (size_t i=0;i<cleaned_lines.size();++i)
         {
             const string & c = cleaned_lines[i];
@@ -89,7 +90,7 @@ int main()
         unordered_map<string,int> local_unigrams_word;
         unordered_map<string,int> local_bigrams_word;
         unordered_map<string,int> local_trigrams_word;
-#pragma omp for
+#pragma omp for schedule(guided,128) 
         for (size_t i=0;i<cleaned_lines.size();++i)
         {
             string word,unigram_string,bigram_string,trigrams_string,prev1,prev2;
@@ -153,7 +154,7 @@ int main()
     start=std::chrono::steady_clock::now();
 #pragma omp parallel
     {
-#pragma omp for
+#pragma omp for schedule(guided,128) 
         for (int i=0;i<bigram_counts_char.size();++i)
         {
             string prefix;
@@ -167,7 +168,7 @@ int main()
             bigrams_char_vector[i]={bg,prob};
         }
 
-#pragma omp for
+#pragma omp for schedule(guided,128)
         for (int i=0;i<trigram_counts_char.size();++i)
         {
             string prefix;
@@ -183,12 +184,12 @@ int main()
 #pragma omp single
         {
             auto end=std::chrono::steady_clock::now();
-            auto elaborate_time = chrono::duration_cast<chrono::milliseconds>(end - start);
+            auto elaborate_time = chrono::duration_cast<chrono::microseconds>(end - start);
             cout<<"Tempo per calcolare probabilità condizionate dati biagram e trigram di caratteri: "<<elaborate_time<<endl;
             start=std::chrono::steady_clock::now();
         }
         ///Calcolo le probabiltà condizionate di una parola dato un bigram di parole
-#pragma omp for
+#pragma omp for schedule(guided,128) 
         for (int i=0;i<bigram_counts_words.size();++i)
         {
             string prefix;
@@ -206,8 +207,8 @@ int main()
             bigrams_word_vector[i]={bg,prob};
         }
         ///Calcolo le probabiltà condizionate di una parola dato un trigram di parole
-#pragma omp for
-        for (int i=0;i<trigrams_word_vector.size();++i)
+#pragma omp for schedule(guided,128) 
+        for (int i=0;i<trigram_counts_words.size();++i)
         {
             string prefix;
             const string& tg=trigram_counts_words[i].first;
